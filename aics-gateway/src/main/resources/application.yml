@@ -1,6 +1,24 @@
 spring:
   application:
     name: ai-cs
+  datasource:
+    driver-class-name: org.postgresql.Driver
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/ai_cs}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:}
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:db/schema.sql
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:}
+    expiration: 2h
 
 server:
   port: ${SERVER_PORT:8080}
