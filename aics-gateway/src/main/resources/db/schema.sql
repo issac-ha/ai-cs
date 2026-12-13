@@ -17,3 +17,13 @@ CREATE TABLE IF NOT EXISTS sys_user (
 );
 
 CREATE INDEX IF NOT EXISTS idx_user_enterprise ON sys_user(enterprise_id);
+
+CREATE TABLE IF NOT EXISTS knowledge_base (
+    id BIGSERIAL PRIMARY KEY,
+    enterprise_id BIGINT NOT NULL REFERENCES enterprise(id),
+    name VARCHAR(100) NOT NULL,
+    description VARCHAR(500),
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_kb_enterprise ON knowledge_base(enterprise_id);
