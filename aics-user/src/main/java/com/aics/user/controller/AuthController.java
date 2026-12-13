@@ -1,11 +1,14 @@
 package com.aics.user.controller;
 
+import com.aics.common.AuthContext;
+import com.aics.common.LoginUser;
 import com.aics.common.Result;
 import com.aics.user.dto.AuthResponse;
 import com.aics.user.dto.LoginRequest;
 import com.aics.user.dto.RegisterRequest;
 import com.aics.user.service.AuthService;
 import jakarta.validation.Valid;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -29,5 +32,10 @@ public class AuthController {
     @PostMapping("/login")
     public Result<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
         return Result.success(authService.login(request));
+    }
+
+    @GetMapping("/me")
+    public Result<LoginUser> me() {
+        return Result.success(AuthContext.get());
     }
 }

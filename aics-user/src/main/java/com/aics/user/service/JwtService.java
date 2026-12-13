@@ -1,7 +1,9 @@
 package com.aics.user.service;
 
+import com.aics.common.LoginUser;
 import com.aics.user.config.JwtProperties;
 import com.aics.user.entity.UserEntity;
+import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.stereotype.Service;
@@ -31,6 +33,17 @@ public class JwtService {
                 .expiration(Date.from(now.plus(properties.getExpiration())))
                 .signWith(signingKey())
                 .compact();
+    }
+
+    public LoginUser parseToken(String token) {
+        Claims claims = Jwts.parser()
+                .verifyWith(signingKey())
+                .build()
+                .parseSignedClaims(token)
+                .getPayload();
+        Number enterpriseId = claims.get("enterpriseId", Number.class);
+        return new LoginUser(Long.valueOf(claims.getSubject()), enterpriseId.longValue(),
+                claims.get("username", String.class), claims.get("role", String.class));
     }
 
     private SecretKey signingKey() {
