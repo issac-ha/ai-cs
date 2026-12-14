@@ -7,4 +7,32 @@
         <version>0.0.1-SNAPSHOT</version>
     </parent>
     <artifactId>aics-admin</artifactId>
+
+    <dependencies>
+        <dependency>
+            <groupId>com.aics</groupId>
+            <artifactId>aics-common</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.aics</groupId>
+            <artifactId>aics-chat</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.aics</groupId>
+            <artifactId>aics-ticket</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.aics</groupId>
+            <artifactId>aics-user</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
 </project>
