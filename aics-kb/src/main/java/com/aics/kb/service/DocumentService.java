@@ -4,11 +4,12 @@ import com.aics.common.AuthContext;
 import com.aics.common.BizException;
 import com.aics.enterprise.entity.KnowledgeBaseEntity;
 import com.aics.enterprise.service.KnowledgeBaseService;
-import com.aics.kb.entity.DocumentChunkEntity;
+import com.aics.kb.config.RabbitMQConfig;
 import com.aics.kb.entity.DocumentEntity;
-import com.aics.kb.mapper.DocumentChunkMapper;
 import com.aics.kb.mapper.DocumentMapper;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import org.springframework.amqp.AmqpException;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -25,25 +26,16 @@ public class DocumentService {
 
     private final KnowledgeBaseService knowledgeBaseService;
     private final DocumentMapper documentMapper;
-    private final DocumentChunkMapper chunkMapper;
-    private final DocumentParser documentParser;
-    private final DocumentChunker documentChunker;
-    private final EmbeddingService embeddingService;
+    private final RabbitTemplate rabbitTemplate;
     private final Path storageRoot;
 
     public DocumentService(KnowledgeBaseService knowledgeBaseService,
                            DocumentMapper documentMapper,
-                           DocumentChunkMapper chunkMapper,
-                           DocumentParser documentParser,
-                           DocumentChunker documentChunker,
-                           EmbeddingService embeddingService,
+                           RabbitTemplate rabbitTemplate,
                            @Value("${app.storage.path}") String storagePath) {
         this.knowledgeBaseService = knowledgeBaseService;
         this.documentMapper = documentMapper;
-        this.chunkMapper = chunkMapper;
-        this.documentParser = documentParser;
-        this.documentChunker = documentChunker;
-        this.embeddingService = embeddingService;
+        this.rabbitTemplate = rabbitTemplate;
         this.storageRoot = Path.of(storagePath).toAbsolutePath().normalize();
     }
 
@@ -72,9 +64,17 @@ public class DocumentService {
         document.setOriginalName(originalName);
         document.setStoragePath(destination.toString());
         document.setFileSize(file.getSize());
-        document.setStatus("PROCESSING");
+        document.setStatus("QUEUED");
         documentMapper.insert(document);
-        process(document, destination, extension);
+        try {
+            rabbitTemplate.convertAndSend(RabbitMQConfig.EXCHANGE,
+                    RabbitMQConfig.ROUTING_KEY, document.getId().toString());
+        } catch (AmqpException e) {
+            document.setStatus("FAILED");
+            document.setErrorMessage("文档任务投递失败");
+            documentMapper.updateById(document);
+            throw new BizException(503, "文档处理服务暂不可用");
+        }
         return document;
     }
 
@@ -84,29 +84,6 @@ public class DocumentService {
                 .eq(DocumentEntity::getKnowledgeBaseId, knowledgeBaseId)
                 .eq(DocumentEntity::getEnterpriseId, AuthContext.get().enterpriseId())
                 .orderByDesc(DocumentEntity::getId));
-    }
-
-    private void process(DocumentEntity document, Path path, String extension) {
-        try {
-            List<String> chunks = documentChunker.chunk(documentParser.parse(path, extension));
-            for (int i = 0; i < chunks.size(); i++) {
-                DocumentChunkEntity chunk = new DocumentChunkEntity();
-                chunk.setDocumentId(document.getId());
-                chunk.setKnowledgeBaseId(document.getKnowledgeBaseId());
-                chunk.setEnterpriseId(document.getEnterpriseId());
-                chunk.setChunkIndex(i);
-                chunk.setContent(chunks.get(i));
-                chunkMapper.insert(chunk);
-                float[] embedding = embeddingService.embed(chunk.getContent());
-                chunkMapper.updateEmbedding(chunk.getId(), VectorCodec.toPgVector(embedding));
-            }
-            document.setStatus("SUCCESS");
-        } catch (Exception e) {
-            document.setStatus("FAILED");
-            String message = e.getMessage() == null ? "未知错误" : e.getMessage();
-            document.setErrorMessage(message.substring(0, Math.min(message.length(), 500)));
-        }
-        documentMapper.updateById(document);
     }
 
     private String extensionOf(String filename) {
