@@ -1,3 +1,5 @@
+CREATE EXTENSION IF NOT EXISTS vector;
+
 CREATE TABLE IF NOT EXISTS enterprise (
     id BIGSERIAL PRIMARY KEY,
     name VARCHAR(100) NOT NULL,
@@ -27,3 +29,30 @@ CREATE TABLE IF NOT EXISTS knowledge_base (
 );
 
 CREATE INDEX IF NOT EXISTS idx_kb_enterprise ON knowledge_base(enterprise_id);
+
+CREATE TABLE IF NOT EXISTS document (
+    id BIGSERIAL PRIMARY KEY,
+    knowledge_base_id BIGINT NOT NULL REFERENCES knowledge_base(id),
+    enterprise_id BIGINT NOT NULL REFERENCES enterprise(id),
+    original_name VARCHAR(255) NOT NULL,
+    storage_path VARCHAR(500) NOT NULL,
+    file_size BIGINT NOT NULL,
+    status VARCHAR(20) NOT NULL,
+    error_message VARCHAR(500),
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS document_chunk (
+    id BIGSERIAL PRIMARY KEY,
+    document_id BIGINT NOT NULL REFERENCES document(id) ON DELETE CASCADE,
+    knowledge_base_id BIGINT NOT NULL REFERENCES knowledge_base(id),
+    enterprise_id BIGINT NOT NULL REFERENCES enterprise(id),
+    chunk_index INTEGER NOT NULL,
+    content TEXT NOT NULL,
+    embedding vector(1024)
+);
+
+CREATE INDEX IF NOT EXISTS idx_document_kb ON document(knowledge_base_id, enterprise_id);
+CREATE INDEX IF NOT EXISTS idx_chunk_document ON document_chunk(document_id);
+CREATE INDEX IF NOT EXISTS idx_chunk_kb ON document_chunk(knowledge_base_id, enterprise_id);
+CREATE INDEX IF NOT EXISTS idx_chunk_embedding ON document_chunk USING hnsw (embedding vector_cosine_ops);

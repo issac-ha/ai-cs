@@ -10,12 +10,18 @@ spring:
     init:
       mode: always
       schema-locations: classpath:db/schema.sql
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
 
 mybatis-plus:
   configuration:
     map-underscore-to-camel-case: true
 
 app:
+  storage:
+    path: ${STORAGE_PATH:data/kb}
   jwt:
     secret: ${JWT_SECRET:}
     expiration: 2h
