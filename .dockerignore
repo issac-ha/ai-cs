@@ -1,0 +1,10 @@
+.git
+.idea
+target
+*/target
+.env
+.env.*
+data
+memory-export
+temp_*
+*.log
