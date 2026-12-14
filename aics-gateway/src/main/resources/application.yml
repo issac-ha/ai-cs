@@ -45,7 +45,8 @@ springdoc:
     path: /swagger-ui.html
 
 knife4j:
-  enable: true
+  # Knife4j 4.5 的增强器与 springdoc 2.8 不兼容，关闭增强并保留静态文档页面
+  enable: false
 
 app:
   storage:
