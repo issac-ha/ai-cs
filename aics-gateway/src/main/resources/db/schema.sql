@@ -79,3 +79,22 @@ CREATE TABLE IF NOT EXISTS chat_message (
 );
 
 CREATE INDEX IF NOT EXISTS idx_message_session ON chat_message(session_id, id);
+
+CREATE TABLE IF NOT EXISTS ticket (
+    id BIGSERIAL PRIMARY KEY,
+    ticket_no VARCHAR(30) UNIQUE NOT NULL,
+    enterprise_id BIGINT NOT NULL,
+    session_id BIGINT UNIQUE NOT NULL,
+    title VARCHAR(100) NOT NULL,
+    description TEXT,
+    status VARCHAR(20) NOT NULL,
+    priority VARCHAR(20) NOT NULL,
+    assignee_id BIGINT NOT NULL,
+    rating INTEGER,
+    feedback VARCHAR(500),
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    closed_at TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_ticket_enterprise_status ON ticket(enterprise_id, status);
