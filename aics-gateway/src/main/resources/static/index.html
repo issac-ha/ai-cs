@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>AI 客服系统演示</title>
+    <style>
+        body { margin: 0; background: #f5f6f8; color: #1f2329; font-family: Arial, sans-serif; }
+        header { padding: 18px 28px; background: #17233d; color: white; display: flex; justify-content: space-between; }
+        header a { color: white; }
+        main { max-width: 1100px; margin: 24px auto; padding: 0 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        section { background: white; border: 1px solid #e3e6eb; border-radius: 8px; padding: 20px; }
+        h2 { margin-top: 0; font-size: 20px; }
+        label { display: block; margin: 10px 0 5px; font-size: 14px; }
+        input, textarea, button { box-sizing: border-box; font: inherit; }
+        input, textarea { width: 100%; padding: 9px; border: 1px solid #ccd1d8; border-radius: 4px; }
+        textarea { min-height: 80px; resize: vertical; }
+        button { margin-top: 10px; padding: 8px 14px; border: 0; border-radius: 4px; background: #2468d8; color: white; cursor: pointer; }
+        button.secondary { background: #667085; }
+        .messages { height: 260px; overflow-y: auto; margin: 12px 0; padding: 10px; background: #f8f9fb; border: 1px solid #e5e7eb; }
+        .message { margin: 8px 0; white-space: pre-wrap; word-break: break-word; }
+        .message strong { margin-right: 8px; }
+        .status { min-height: 22px; margin-top: 12px; color: #b42318; word-break: break-word; }
+        .session { padding: 10px; border-bottom: 1px solid #e5e7eb; }
+        .session.active { background: #edf4ff; }
+        .session button { margin: 5px 5px 0 0; }
+        @media (max-width: 760px) { main { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+<header><strong>AI 客服系统演示</strong><a href="/doc.html" target="_blank">接口文档</a></header>
+<main>
+    <section>
+        <h2>访客聊天</h2>
+        <label for="enterpriseCode">企业编码</label>
+        <input id="enterpriseCode" placeholder="例如 ENT-12345678">
+        <label for="knowledgeBaseId">知识库 ID</label>
+        <input id="knowledgeBaseId" type="number" min="1">
+        <button id="createSession">创建会话</button>
+        <div id="sessionInfo" class="status"></div>
+        <div id="messages" class="messages"></div>
+        <label for="question">问题</label>
+        <textarea id="question" placeholder="输入客户问题"></textarea>
+        <button id="sendQuestion">发送</button>
+        <button id="loadHistory" class="secondary">刷新历史</button>
+    </section>
+    <section>
+        <h2>坐席处理</h2>
+        <label for="username">账号</label>
+        <input id="username" autocomplete="username">
+        <label for="password">密码</label>
+        <input id="password" type="password" autocomplete="current-password">
+        <button id="login">登录</button>
+        <button id="loadSessions" class="secondary">加载待处理会话</button>
+        <div id="sessions"></div>
+        <label for="reply">人工回复</label>
+        <textarea id="reply" placeholder="先选择并认领会话"></textarea>
+        <button id="sendReply">发送回复</button>
+        <div id="agentStatus" class="status"></div>
+    </section>
+</main>
+<script>
+    let sessionKey = '';
+    let socket;
+    let token = '';
+    let selectedSessionId = null;
+
+    async function request(path, options = {}, useToken = false) {
+        const headers = {'Content-Type': 'application/json', ...(options.headers || {})};
+        if (useToken && token) headers.Authorization = 'Bearer ' + token;
+        const response = await fetch(path, {...options, headers});
+        const body = await response.json();
+        if (!response.ok || body.code !== 200) throw new Error(body.message || '请求失败');
+        return body.data;
+    }
+
+    function addMessage(sender, content) {
+        const row = document.createElement('div');
+        row.className = 'message';
+        const label = document.createElement('strong');
+        label.textContent = sender;
+        row.append(label, document.createTextNode(content));
+        const messages = document.getElementById('messages');
+        messages.appendChild(row);
+        messages.scrollTop = messages.scrollHeight;
+    }
+
+    function connectSocket() {
+        if (socket) socket.close();
+        const protocol = location.protocol === 'https:' ? 'wss' : 'ws';
+        socket = new WebSocket(protocol + '://' + location.host + '/ws/chat/' + sessionKey);
+        socket.onmessage = event => {
+            const data = JSON.parse(event.data);
+            if (data.type === 'MESSAGE') addMessage('人工客服', data.message.content);
+        };
+    }
+
+    document.getElementById('createSession').onclick = async () => {
+        try {
+            const data = await request('/api/public/chat/sessions', {
+                method: 'POST',
+                body: JSON.stringify({
+                    enterpriseCode: document.getElementById('enterpriseCode').value,
+                    knowledgeBaseId: Number(document.getElementById('knowledgeBaseId').value),
+                    customerName: '网页访客'
+                })
+            });
+            sessionKey = data.sessionKey;
+            document.getElementById('sessionInfo').textContent = '会话已创建：' + sessionKey;
+            connectSocket();
+        } catch (e) { document.getElementById('sessionInfo').textContent = e.message; }
+    };
+
+    document.getElementById('sendQuestion').onclick = async () => {
+        try {
+            const content = document.getElementById('question').value;
+            const data = await request('/api/public/chat/sessions/' + sessionKey + '/messages', {
+                method: 'POST', body: JSON.stringify({content})
+            });
+            addMessage('访客', content);
+            addMessage(data.requiresHuman ? '系统（转人工）' : 'AI', data.answer);
+            document.getElementById('question').value = '';
+        } catch (e) { document.getElementById('sessionInfo').textContent = e.message; }
+    };
+
+    document.getElementById('loadHistory').onclick = async () => {
+        try {
+            const history = await request('/api/public/chat/sessions/' + sessionKey + '/messages');
+            document.getElementById('messages').replaceChildren();
+            history.forEach(item => addMessage(item.senderType, item.content));
+        } catch (e) { document.getElementById('sessionInfo').textContent = e.message; }
+    };
+
+    document.getElementById('login').onclick = async () => {
+        try {
+            const data = await request('/api/auth/login', {
+                method: 'POST', body: JSON.stringify({
+                    username: document.getElementById('username').value,
+                    password: document.getElementById('password').value
+                })
+            });
+            token = data.token;
+            document.getElementById('agentStatus').textContent = '登录成功：' + data.role;
+        } catch (e) { document.getElementById('agentStatus').textContent = e.message; }
+    };
+
+    document.getElementById('loadSessions').onclick = async () => {
+        try {
+            const sessions = await request('/api/agent/sessions?status=WAITING_HUMAN', {}, true);
+            const container = document.getElementById('sessions');
+            container.replaceChildren();
+            sessions.forEach(session => {
+                const row = document.createElement('div');
+                row.className = 'session';
+                row.textContent = '#' + session.id + ' ' + (session.customerName || '访客');
+                const select = document.createElement('button');
+                select.textContent = '选择';
+                select.className = 'secondary';
+                select.onclick = () => { selectedSessionId = session.id; row.classList.add('active'); };
+                const claim = document.createElement('button');
+                claim.textContent = '认领';
+                claim.onclick = async () => {
+                    try {
+                        await request('/api/agent/sessions/' + session.id + '/claim', {method: 'POST'}, true);
+                        selectedSessionId = session.id;
+                        document.getElementById('agentStatus').textContent = '已认领会话 #' + session.id;
+                    } catch (e) { document.getElementById('agentStatus').textContent = e.message; }
+                };
+                row.append(select, claim);
+                container.appendChild(row);
+            });
+            if (!sessions.length) container.textContent = '暂无待处理会话';
+        } catch (e) { document.getElementById('agentStatus').textContent = e.message; }
+    };
+
+    document.getElementById('sendReply').onclick = async () => {
+        try {
+            if (!selectedSessionId) throw new Error('请先选择会话');
+            await request('/api/agent/sessions/' + selectedSessionId + '/messages', {
+                method: 'POST', body: JSON.stringify({content: document.getElementById('reply').value})
+            }, true);
+            document.getElementById('reply').value = '';
+            document.getElementById('agentStatus').textContent = '回复已发送';
+        } catch (e) { document.getElementById('agentStatus').textContent = e.message; }
+    };
+</script>
+</body>
+</html>
