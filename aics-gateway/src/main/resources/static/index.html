@@ -91,7 +91,8 @@
         socket = new WebSocket(protocol + '://' + location.host + '/ws/chat/' + sessionKey);
         socket.onmessage = event => {
             const data = JSON.parse(event.data);
-            if (data.type === 'MESSAGE') addMessage('人工客服', data.message.content);
+            const message = data.message || data;
+            if (message && message.content) addMessage('人工客服', message.content);
         };
     }
 

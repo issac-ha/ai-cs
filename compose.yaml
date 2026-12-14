@@ -80,7 +80,7 @@ services:
       OLLAMA_BASE_URL: http://ollama:11434
       DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:?请在 .env.local 中配置 DEEPSEEK_API_KEY}
       JWT_SECRET: ${JWT_SECRET:?请在 .env.local 中配置 JWT_SECRET}
-      APP_STORAGE_PATH: /app/data
+      STORAGE_PATH: /app/data/kb
     volumes:
       - document-data:/app/data
     depends_on:
@@ -92,6 +92,8 @@ services:
         condition: service_healthy
       ollama:
         condition: service_healthy
+      ollama-pull:
+        condition: service_completed_successfully
 
   nginx:
     image: nginx:1.27-alpine
