@@ -4,6 +4,7 @@ import com.aics.chat.entity.ChatMessageEntity;
 import com.aics.chat.entity.ChatSessionEntity;
 import com.aics.chat.mapper.ChatMessageMapper;
 import com.aics.chat.mapper.ChatSessionMapper;
+import com.aics.chat.websocket.ChatWebSocketHandler;
 import com.aics.common.AuthContext;
 import com.aics.common.BizException;
 import com.aics.common.LoginUser;
@@ -28,6 +29,8 @@ class AgentSessionServiceTest {
     private ChatSessionMapper sessionMapper;
     @Mock
     private ChatMessageMapper messageMapper;
+    @Mock
+    private ChatWebSocketHandler chatWebSocketHandler;
     @InjectMocks
     private AgentSessionService agentSessionService;
 

@@ -4,6 +4,7 @@ import com.aics.chat.entity.ChatMessageEntity;
 import com.aics.chat.entity.ChatSessionEntity;
 import com.aics.chat.mapper.ChatMessageMapper;
 import com.aics.chat.mapper.ChatSessionMapper;
+import com.aics.chat.websocket.ChatWebSocketHandler;
 import com.aics.common.AuthContext;
 import com.aics.common.BizException;
 import com.aics.common.LoginUser;
@@ -20,10 +21,13 @@ public class AgentSessionService {
 
     private final ChatSessionMapper sessionMapper;
     private final ChatMessageMapper messageMapper;
+    private final ChatWebSocketHandler chatWebSocketHandler;
 
-    public AgentSessionService(ChatSessionMapper sessionMapper, ChatMessageMapper messageMapper) {
+    public AgentSessionService(ChatSessionMapper sessionMapper, ChatMessageMapper messageMapper,
+                               ChatWebSocketHandler chatWebSocketHandler) {
         this.sessionMapper = sessionMapper;
         this.messageMapper = messageMapper;
+        this.chatWebSocketHandler = chatWebSocketHandler;
     }
 
     public List<ChatSessionEntity> list(String status) {
@@ -67,6 +71,11 @@ public class AgentSessionService {
         message.setContent(content);
         message.setCreatedAt(LocalDateTime.now());
         messageMapper.insert(message);
+        try {
+            chatWebSocketHandler.sendToSession(session.getSessionKey(), message);
+        } catch (java.io.IOException ignored) {
+            // 推送失败不回滚已保存消息，客户端可通过历史接口补取。
+        }
         return message;
     }
 
