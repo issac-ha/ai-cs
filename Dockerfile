@@ -1,6 +1,7 @@
 FROM maven:3.9.16-eclipse-temurin-17 AS build
 WORKDIR /app
 
+COPY deploy/maven-settings.xml /root/.m2/settings.xml
 COPY pom.xml ./
 COPY aics-common/pom.xml aics-common/
 COPY aics-user/pom.xml aics-user/
