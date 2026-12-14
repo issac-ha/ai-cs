@@ -28,6 +28,7 @@ public class DocumentService {
     private final DocumentChunkMapper chunkMapper;
     private final DocumentParser documentParser;
     private final DocumentChunker documentChunker;
+    private final EmbeddingService embeddingService;
     private final Path storageRoot;
 
     public DocumentService(KnowledgeBaseService knowledgeBaseService,
@@ -35,12 +36,14 @@ public class DocumentService {
                            DocumentChunkMapper chunkMapper,
                            DocumentParser documentParser,
                            DocumentChunker documentChunker,
+                           EmbeddingService embeddingService,
                            @Value("${app.storage.path}") String storagePath) {
         this.knowledgeBaseService = knowledgeBaseService;
         this.documentMapper = documentMapper;
         this.chunkMapper = chunkMapper;
         this.documentParser = documentParser;
         this.documentChunker = documentChunker;
+        this.embeddingService = embeddingService;
         this.storageRoot = Path.of(storagePath).toAbsolutePath().normalize();
     }
 
@@ -94,6 +97,8 @@ public class DocumentService {
                 chunk.setChunkIndex(i);
                 chunk.setContent(chunks.get(i));
                 chunkMapper.insert(chunk);
+                float[] embedding = embeddingService.embed(chunk.getContent());
+                chunkMapper.updateEmbedding(chunk.getId(), VectorCodec.toPgVector(embedding));
             }
             document.setStatus("SUCCESS");
         } catch (Exception e) {

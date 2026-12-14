@@ -22,6 +22,10 @@ mybatis-plus:
 app:
   storage:
     path: ${STORAGE_PATH:data/kb}
+  ai:
+    ollama:
+      base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+      embedding-model: ${EMBEDDING_MODEL:bge-m3}
   jwt:
     secret: ${JWT_SECRET:}
     expiration: 2h

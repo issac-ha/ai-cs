@@ -18,6 +18,7 @@ import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -33,17 +34,24 @@ class DocumentServiceTest {
     private DocumentMapper documentMapper;
     @Mock
     private DocumentChunkMapper chunkMapper;
+    @Mock
+    private EmbeddingService embeddingService;
 
     @Test
-    void shouldUploadParseAndChunkTextDocument() {
+    void shouldUploadParseChunkAndEmbedTextDocument() {
         DocumentService service = new DocumentService(knowledgeBaseService, documentMapper, chunkMapper,
-                new DocumentParser(), new DocumentChunker(), tempDir.toString());
+                new DocumentParser(), new DocumentChunker(), embeddingService, tempDir.toString());
         KnowledgeBaseEntity knowledgeBase = new KnowledgeBaseEntity();
         knowledgeBase.setId(5L);
         knowledgeBase.setEnterpriseId(9L);
         when(knowledgeBaseService.get(5L)).thenReturn(knowledgeBase);
+        when(embeddingService.embed(anyString())).thenReturn(new float[1024]);
         when(documentMapper.insert(any(DocumentEntity.class))).thenAnswer(invocation -> {
             invocation.getArgument(0, DocumentEntity.class).setId(20L);
+            return 1;
+        });
+        when(chunkMapper.insert(any(DocumentChunkEntity.class))).thenAnswer(invocation -> {
+            invocation.getArgument(0, DocumentChunkEntity.class).setId(100L);
             return 1;
         });
         MockMultipartFile file = new MockMultipartFile("file", "guide.txt", "text/plain",
@@ -55,5 +63,6 @@ class DocumentServiceTest {
         assertEquals(20L, result.getId());
         assertEquals(9L, result.getEnterpriseId());
         verify(chunkMapper, times(3)).insert(any(DocumentChunkEntity.class));
+        verify(chunkMapper, times(3)).updateEmbedding(any(), anyString());
     }
 }
