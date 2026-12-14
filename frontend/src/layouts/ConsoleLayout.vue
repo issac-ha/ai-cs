@@ -63,11 +63,6 @@ function logout() {
       </nav>
 
       <div class="sidebar__foot">
-        <a class="nav__item nav__item--ghost" href="/doc.html" target="_blank" rel="noreferrer">
-          <AppIcon name="shield" :size="18" />
-          <span>接口文档</span>
-          <AppIcon class="nav__external" name="external" :size="14" />
-        </a>
         <div class="user">
           <span class="user__avatar">{{ initial }}</span>
           <span class="user__meta">
@@ -240,22 +235,12 @@ function logout() {
   background: linear-gradient(180deg, #818cf8, #e879f9);
 }
 
-.nav__external {
-  margin-left: auto;
-  opacity: 0.6;
-}
-
 .sidebar__foot {
   position: relative;
   display: flex;
   flex-direction: column;
   gap: 8px;
   margin-top: auto;
-}
-
-.nav__item--ghost {
-  height: 38px;
-  font-size: 12.5px;
 }
 
 .user {

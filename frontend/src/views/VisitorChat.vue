@@ -369,10 +369,6 @@ onBeforeUnmount(closeSocket)
             进入坐席控制台
             <AppIcon name="arrowRight" :size="16" />
           </router-link>
-          <a class="intro__link" href="/doc.html" target="_blank" rel="noreferrer">
-            接口文档
-            <AppIcon name="external" :size="14" />
-          </a>
         </div>
       </section>
 
@@ -802,20 +798,6 @@ onBeforeUnmount(closeSocket)
   height: 46px;
   padding: 0 22px;
   border-radius: 14px;
-}
-
-.intro__link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--ink-3);
-  font-size: 13px;
-  font-weight: 600;
-  transition: color 0.18s ease;
-}
-
-.intro__link:hover {
-  color: var(--brand);
 }
 
 /* ---------- chat card ---------- */
