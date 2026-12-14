@@ -25,15 +25,31 @@ public class VectorSearchService {
     }
 
     public List<ChunkSearchResult> search(Long knowledgeBaseId, String query, int limit) {
+        validate(query, limit);
+        KnowledgeBaseEntity knowledgeBase = knowledgeBaseService.get(knowledgeBaseId);
+        return doSearch(knowledgeBase.getEnterpriseId(), knowledgeBaseId, query, limit);
+    }
+
+    public List<ChunkSearchResult> searchInEnterprise(Long knowledgeBaseId, Long enterpriseId,
+                                                      String query, int limit) {
+        validate(query, limit);
+        knowledgeBaseService.getForEnterprise(knowledgeBaseId, enterpriseId);
+        return doSearch(enterpriseId, knowledgeBaseId, query, limit);
+    }
+
+    private void validate(String query, int limit) {
         if (query == null || query.isBlank()) {
             throw new BizException("查询内容不能为空");
         }
         if (limit < 1 || limit > 10) {
             throw new BizException("检索数量必须在 1-10 之间");
         }
-        KnowledgeBaseEntity knowledgeBase = knowledgeBaseService.get(knowledgeBaseId);
+    }
+
+    private List<ChunkSearchResult> doSearch(Long enterpriseId, Long knowledgeBaseId,
+                                             String query, int limit) {
         float[] embedding = embeddingService.embed(query);
-        return chunkMapper.searchSimilar(knowledgeBase.getEnterpriseId(), knowledgeBaseId,
+        return chunkMapper.searchSimilar(enterpriseId, knowledgeBaseId,
                 VectorCodec.toPgVector(embedding), limit);
     }
 }

@@ -51,15 +51,19 @@ public class KnowledgeBaseService {
         knowledgeBaseMapper.deleteById(knowledgeBase.getId());
     }
 
-    private KnowledgeBaseEntity getOwned(Long id) {
+    public KnowledgeBaseEntity getForEnterprise(Long id, Long enterpriseId) {
         KnowledgeBaseEntity knowledgeBase = knowledgeBaseMapper.selectOne(
                 new LambdaQueryWrapper<KnowledgeBaseEntity>()
                         .eq(KnowledgeBaseEntity::getId, id)
-                        .eq(KnowledgeBaseEntity::getEnterpriseId, currentEnterpriseId()));
+                        .eq(KnowledgeBaseEntity::getEnterpriseId, enterpriseId));
         if (knowledgeBase == null) {
             throw new BizException(404, "知识库不存在");
         }
         return knowledgeBase;
+    }
+
+    private KnowledgeBaseEntity getOwned(Long id) {
+        return getForEnterprise(id, currentEnterpriseId());
     }
 
     private Long currentEnterpriseId() {

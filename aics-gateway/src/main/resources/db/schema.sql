@@ -56,3 +56,26 @@ CREATE INDEX IF NOT EXISTS idx_document_kb ON document(knowledge_base_id, enterp
 CREATE INDEX IF NOT EXISTS idx_chunk_document ON document_chunk(document_id);
 CREATE INDEX IF NOT EXISTS idx_chunk_kb ON document_chunk(knowledge_base_id, enterprise_id);
 CREATE INDEX IF NOT EXISTS idx_chunk_embedding ON document_chunk USING hnsw (embedding vector_cosine_ops);
+
+CREATE TABLE IF NOT EXISTS chat_session (
+    id BIGSERIAL PRIMARY KEY,
+    session_key VARCHAR(36) UNIQUE NOT NULL,
+    enterprise_id BIGINT NOT NULL,
+    knowledge_base_id BIGINT NOT NULL,
+    customer_name VARCHAR(50),
+    status VARCHAR(20) NOT NULL,
+    assigned_agent_id BIGINT,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_session_enterprise_status ON chat_session(enterprise_id, status);
+
+CREATE TABLE IF NOT EXISTS chat_message (
+    id BIGSERIAL PRIMARY KEY,
+    session_id BIGINT NOT NULL,
+    sender_type VARCHAR(20) NOT NULL,
+    content TEXT NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_message_session ON chat_message(session_id, id);

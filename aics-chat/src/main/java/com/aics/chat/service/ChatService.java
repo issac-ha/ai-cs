@@ -25,7 +25,15 @@ public class ChatService {
     }
 
     public ChatAnswer answer(Long knowledgeBaseId, String question) {
-        List<ChunkSearchResult> chunks = vectorSearchService.search(knowledgeBaseId, question, 5);
+        return buildAnswer(question, vectorSearchService.search(knowledgeBaseId, question, 5));
+    }
+
+    public ChatAnswer answer(Long knowledgeBaseId, Long enterpriseId, String question) {
+        return buildAnswer(question,
+                vectorSearchService.searchInEnterprise(knowledgeBaseId, enterpriseId, question, 5));
+    }
+
+    private ChatAnswer buildAnswer(String question, List<ChunkSearchResult> chunks) {
         if (chunks.isEmpty() || chunks.get(0).getScore() < SIMILARITY_THRESHOLD) {
             return new ChatAnswer("暂未找到足够的知识库资料，请转人工客服", true, List.of());
         }
