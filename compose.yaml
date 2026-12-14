@@ -95,12 +95,12 @@ services:
       ollama-pull:
         condition: service_completed_successfully
 
-  nginx:
-    image: nginx:1.27-alpine
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
     ports:
       - "80:80"
-    volumes:
-      - ./deploy/nginx.conf:/etc/nginx/conf.d/default.conf:ro
     depends_on:
       - app
 
