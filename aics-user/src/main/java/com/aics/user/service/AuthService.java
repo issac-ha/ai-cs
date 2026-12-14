@@ -55,7 +55,7 @@ public class AuthService {
         user.setRole("ADMIN");
         user.setStatus("ACTIVE");
         userMapper.insert(user);
-        return createAuthResponse(user);
+        return createAuthResponse(user, enterprise.getCode());
     }
 
     public AuthResponse login(LoginRequest request) {
@@ -67,12 +67,13 @@ public class AuthService {
         if (!"ACTIVE".equals(user.getStatus())) {
             throw new BizException(403, "账号已停用");
         }
-        return createAuthResponse(user);
+        EnterpriseEntity enterprise = enterpriseMapper.selectById(user.getEnterpriseId());
+        return createAuthResponse(user, enterprise.getCode());
     }
 
-    private AuthResponse createAuthResponse(UserEntity user) {
+    private AuthResponse createAuthResponse(UserEntity user, String enterpriseCode) {
         String token = jwtService.createToken(user);
         return new AuthResponse(token, "Bearer", user.getId(), user.getEnterpriseId(),
-                user.getUsername(), user.getRole());
+                enterpriseCode, user.getUsername(), user.getRole());
     }
 }

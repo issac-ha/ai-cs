@@ -55,6 +55,7 @@ class AuthServiceTest {
         assertEquals("jwt-token", response.token());
         assertEquals(2L, response.userId());
         assertEquals(1L, response.enterpriseId());
+        assertEquals("ENT-", response.enterpriseCode().substring(0, 4));
         assertEquals("ADMIN", response.role());
     }
 

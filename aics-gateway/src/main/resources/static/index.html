@@ -140,7 +140,8 @@
                 })
             });
             token = data.token;
-            document.getElementById('agentStatus').textContent = '登录成功：' + data.role;
+            document.getElementById('agentStatus').textContent =
+                '登录成功：' + data.role + '，企业编码：' + data.enterpriseCode;
         } catch (e) { document.getElementById('agentStatus').textContent = e.message; }
     };
 
