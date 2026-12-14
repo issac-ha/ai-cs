@@ -37,6 +37,8 @@ class PublicChatServiceTest {
     private ChatMessageMapper messageMapper;
     @Mock
     private ChatService chatService;
+    @Mock
+    private OnlineStatusService onlineStatusService;
     @InjectMocks
     private PublicChatService publicChatService;
 

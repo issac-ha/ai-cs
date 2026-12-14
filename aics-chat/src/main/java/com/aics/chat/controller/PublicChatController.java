@@ -38,6 +38,11 @@ public class PublicChatController {
         return Result.success(publicChatService.sendMessage(sessionKey, request.content()));
     }
 
+    @GetMapping("/sessions/{sessionKey}/online")
+    public Result<Boolean> online(@PathVariable String sessionKey) {
+        return Result.success(publicChatService.isOnline(sessionKey));
+    }
+
     @GetMapping("/sessions/{sessionKey}/messages")
     public Result<List<ChatMessageEntity>> history(@PathVariable String sessionKey) {
         return Result.success(publicChatService.history(sessionKey));

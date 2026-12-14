@@ -27,17 +27,20 @@ public class PublicChatService {
     private final ChatSessionMapper sessionMapper;
     private final ChatMessageMapper messageMapper;
     private final ChatService chatService;
+    private final OnlineStatusService onlineStatusService;
 
     public PublicChatService(EnterpriseMapper enterpriseMapper,
                              KnowledgeBaseService knowledgeBaseService,
                              ChatSessionMapper sessionMapper,
                              ChatMessageMapper messageMapper,
-                             ChatService chatService) {
+                             ChatService chatService,
+                             OnlineStatusService onlineStatusService) {
         this.enterpriseMapper = enterpriseMapper;
         this.knowledgeBaseService = knowledgeBaseService;
         this.sessionMapper = sessionMapper;
         this.messageMapper = messageMapper;
         this.chatService = chatService;
+        this.onlineStatusService = onlineStatusService;
     }
 
     public ChatSessionResponse createSession(CreateSessionRequest request) {
@@ -81,6 +84,11 @@ public class PublicChatService {
         return messageMapper.selectList(new LambdaQueryWrapper<ChatMessageEntity>()
                 .eq(ChatMessageEntity::getSessionId, session.getId())
                 .orderByAsc(ChatMessageEntity::getId));
+    }
+
+    public boolean isOnline(String sessionKey) {
+        getSession(sessionKey);
+        return onlineStatusService.isOnline(sessionKey);
     }
 
     private ChatSessionEntity getSession(String sessionKey) {
