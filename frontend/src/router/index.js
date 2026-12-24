@@ -1,5 +1,4 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { getToken } from '../api/client'
 import { auth } from '../stores/auth'
 
 const routes = [
@@ -66,12 +65,12 @@ function homeOf(role) {
 }
 
 router.beforeEach((to) => {
-  if (to.meta.auth && !getToken()) {
+  if (to.meta.auth && !auth.state.profile) {
     return { name: 'login', query: { redirect: to.fullPath } }
   }
 
-  if (to.name === 'login' && getToken()) {
-    return { name: homeOf(auth.state.profile?.role) }
+  if (to.name === 'login' && auth.state.profile) {
+    return { name: homeOf(auth.state.profile.role) }
   }
 
   const roles = to.meta.roles

@@ -1,6 +1,7 @@
 package com.aics.user.security;
 
 import com.aics.common.AuthContext;
+import com.aics.common.LoginUser;
 import com.aics.user.config.JwtProperties;
 import com.aics.user.entity.UserEntity;
 import com.aics.user.service.JwtService;
@@ -54,6 +55,17 @@ class AuthInterceptorTest {
 
         interceptor.afterCompletion(request, response, handler, null);
         assertNull(AuthContext.get());
+    }
+
+    @Test
+    void shouldAcceptSessionLogin() throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.getSession().setAttribute(AuthInterceptor.SESSION_USER_KEY,
+                new LoginUser(9L, 4L, "session-user", "ADMIN"));
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        assertTrue(interceptor.preHandle(request, response, handlerMethod("admin")));
+        assertEquals(9L, AuthContext.get().userId());
     }
 
     @Test

@@ -38,10 +38,11 @@ async function readBody(response) {
 
 /**
  * 统一请求入口：解包 { code, message, data }，非 200 抛出可展示的错误。
+ * 登录态由 HttpOnly Cookie 承载，浏览器会自动携带。
  */
 export async function request(path, { method = 'GET', body, form, auth = false } = {}) {
   const headers = {}
-  const options = { method, headers }
+  const options = { method, headers, credentials: 'same-origin' }
 
   if (form) {
     options.body = form
@@ -50,6 +51,7 @@ export async function request(path, { method = 'GET', body, form, auth = false }
     options.body = JSON.stringify(body)
   }
 
+  // 开放接口仍支持 Bearer JWT，控制台走 Cookie 会话
   if (auth) {
     const token = getToken()
     if (token) headers.Authorization = `Bearer ${token}`

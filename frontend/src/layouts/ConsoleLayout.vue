@@ -26,8 +26,8 @@ const username = computed(() => auth.state.profile?.username || '未登录')
 const roleLabel = computed(() => roleLabels[auth.state.profile?.role] || '访客')
 const initial = computed(() => username.value.slice(0, 1).toUpperCase())
 
-function logout() {
-  auth.logout()
+async function logout() {
+  await auth.logout()
   toast.info('已退出登录')
   router.push({ name: 'login' })
 }

@@ -1,6 +1,6 @@
 import { computed, reactive } from 'vue'
 import { authApi } from '../api'
-import { getToken, setToken } from '../api/client'
+import { setToken } from '../api/client'
 
 const PROFILE_KEY = 'aics.profile'
 
@@ -13,13 +13,12 @@ function readProfile() {
 }
 
 const state = reactive({
-  token: getToken(),
   profile: readProfile()
 })
 
 function applyAuth(data) {
-  state.token = data.token
-  setToken(data.token)
+  // 登录态由服务端 Session 承载，本地只保留展示用的用户信息
+  setToken('')
   state.profile = {
     userId: data.userId,
     enterpriseId: data.enterpriseId,
@@ -32,7 +31,7 @@ function applyAuth(data) {
 
 export const auth = {
   state,
-  isLoggedIn: computed(() => Boolean(state.token)),
+  isLoggedIn: computed(() => Boolean(state.profile)),
   isAdmin: computed(() => state.profile?.role === 'ADMIN'),
   async login(payload) {
     applyAuth(await authApi.login(payload))
@@ -40,11 +39,17 @@ export const auth = {
   async register(payload) {
     applyAuth(await authApi.register(payload))
   },
-  logout() {
-    state.token = ''
+  clear() {
     state.profile = null
     setToken('')
     localStorage.removeItem(PROFILE_KEY)
+  },
+  async logout() {
+    try {
+      await authApi.logout()
+    } finally {
+      auth.clear()
+    }
   }
 }
 
